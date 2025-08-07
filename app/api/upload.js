@@ -1,0 +1,28 @@
+import { NextResponse } from "next/server";
+import uploadToCloudinary from "@/lib/uploadToCloudinary";
+
+export async function POST(req) {
+  try {
+    const formData = await req.formData();
+    const file = formData.get("file");
+
+    if (!file) {
+      return NextResponse.json({ message: "No file uploaded" }, { status: 400 });
+    }
+
+    const fileBuffer = await file.arrayBuffer();
+    const mimeType = file.type;
+    const base64Data = Buffer.from(fileBuffer).toString("base64");
+    const fileUri = `data:${mimeType};base64,${base64Data}`;
+
+    const res = await uploadToCloudinary(fileUri, file.name);
+
+    if (res.success && res.result) {
+      return NextResponse.json({ message: "Success", imgUrl: res.result.secure_url });
+    } else {
+      return NextResponse.json({ message: "Upload failed" }, { status: 500 });
+    }
+  } catch (error) {
+    return NextResponse.json({ message: "Error", error: error.message }, { status: 500 });
+  }
+}
